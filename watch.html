@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>cuồng phim</title>
 </head>
-<body><xt:code>
-<div class="episode-player-container">
+<body><xt:code><div class="episode-player-container">
 
     <div class="movie-breadcrumb">
         <a href="/">🏠 Trang chủ</a>
@@ -75,7 +74,7 @@
     }
 
     var s = document.createElement('script');
-    s.src = encodeURIComponent(id) + '.js';
+    s.src = 'https://movie.nhanquatot.workers.dev/' + encodeURIComponent(id) + '.js';
 
     s.onload = function () {
         if (typeof EPISODES === 'undefined') {
