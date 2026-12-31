@@ -5,195 +5,43 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>cuồng phim</title>
 </head>
-<body><xt:code><div class="episode-player-container">
-
-    <div class="movie-breadcrumb">
-        <a href="/">🏠 Trang chủ</a>
-        <span>›</span>
-        <span id="movie-title">Đang tải...</span>
-    </div>
-
-    <div class="video-player-wrapper">
-        <iframe id="video-player" src="about:blank"
-            frameborder="0" scrolling="0"
-            allowfullscreen="allowfullscreen"></iframe>
-        <div id="player-placeholder">
-            Vui lòng chọn một tập để xem
-        </div>
-    </div>
-
-    <h3 class="episode-list-title">Danh sách tập</h3>
-    <div id="episode-list" class="episode-grid"></div>
-
-    <!-- THÔNG TIN PHIM -->
-    <div id="movie-info" class="movie-info">
-
-        <h3 class="movie-info-heading">📖 Giới thiệu phim</h3>
-
-        <div class="movie-meta">
-            <span id="movie-year"></span>
-            <span id="movie-genre"></span>
-            <span id="movie-country"></span>
-            <span id="movie-director"></span>
-            <span id="movie-actors"></span>
-        </div>
-
-        <div id="movie-description" class="movie-description"></div>
-
-        <button id="description-toggle"
-            class="description-toggle"
-            type="button"
-            style="display:none">
-            Xem thêm
-        </button>
-
-    </div>
-
+<body><xt:code><div class="movie-home">
+    <h2 class="movie-home-title">🎬 Danh sách phim</h2>
+    <div class="movie-grid" id="movie-grid"></div>
 </div>
+
+<script src="https://movie.nhanquatot.workers.dev/phim.js"></script>
 
 <script type="text/javascript">
 //<![CDATA[
 (function () {
-    var id = (location.search.match(/[?&]id=([^&]+)/) || [])[1];
+    var grid = document.getElementById('movie-grid');
+    if (!grid || typeof MOVIES === 'undefined') return;
 
-    if (id) {
-        try {
-            id = decodeURIComponent(id.replace(/\+/g, ' '));
-        } catch (e) {}
+    var lines = MOVIES.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+        if (!lines[i]) continue;
+        var p = lines[i].split('|');
+        var id    = p[0];
+        var name  = p[1];
+        var cover = p[2];
+        var badge = p[3] || '';
+
+        var a = document.createElement('a');
+        a.className = 'movie-card';
+        a.href = '/watch?id=' + id;
+        a.innerHTML =
+            '<div class="movie-cover">' +
+                '<img src="' + cover + '" alt="' + name + '" loading="lazy">' +
+                (badge ? '<span class="movie-badge">' + badge + '</span>' : '') +
+            '</div>' +
+            '<span class="movie-name">' + name + '</span>';
+
+        grid.appendChild(a);
     }
-
-    var titleEl = document.getElementById('movie-title');
-    var list = document.getElementById('episode-list');
-    var player = document.getElementById('video-player');
-    var ph = document.getElementById('player-placeholder');
-
-    if (!id) {
-        if (titleEl) titleEl.textContent = 'Thiếu ID phim';
-        if (list) list.textContent = 'URL thiếu ?id=';
-        return;
-    }
-
-    var s = document.createElement('script');
-    s.src = 'https://movie.nhanquatot.workers.dev/' + encodeURIComponent(id) + '.js';
-
-    s.onload = function () {
-        if (typeof EPISODES === 'undefined') {
-            if (list) list.textContent = 'File phim không có dữ liệu.';
-            return;
-        }
-
-        if (titleEl) {
-            titleEl.textContent =
-                (typeof TITLE !== 'undefined') ? TITLE : id;
-        }
-
-        renderEpisodes(EPISODES);
-        renderMovieInfo();
-    };
-
-    s.onerror = function () {
-        if (list) list.textContent =
-            'Không tìm thấy phim (thiếu file ' + id + '.js).';
-
-        if (titleEl) titleEl.textContent = 'Không tìm thấy phim';
-    };
-
-    document.head.appendChild(s);
-
-    function renderEpisodes(arr) {
-        list.innerHTML = '';
-
-        for (var i = 0; i < arr.length; i++) {
-            var p = arr[i].split('|');
-            var b = document.createElement('a');
-
-            b.href = 'javascript:void(0)';
-            b.className = 'episode-button';
-            b.textContent = p[0];
-            b.setAttribute('data-url', p[1]);
-
-            list.appendChild(b);
-        }
-
-        list.onclick = function (e) {
-            var t = e.target || e.srcElement;
-
-            while (t && t !== list &&
-                !(' ' + t.className + ' ').match(
-                    / episode-button /
-                )) {
-                t = t.parentNode;
-            }
-
-            if (!t || t === list) return;
-
-            if (player) {
-                player.src = t.getAttribute('data-url');
-            }
-
-            if (ph) ph.style.display = 'none';
-
-            var act = list.querySelector('.episode-button.active');
-
-            if (act) {
-                act.className = act.className.replace(' active', '');
-            }
-
-            t.className += ' active';
-        };
-    }
-
-    function renderMovieInfo() {
-        var fields = [
-            ['movie-year', 'YEAR', '📅 '],
-            ['movie-genre', 'GENRE', '🎭 '],
-            ['movie-country', 'COUNTRY', '🌍 '],
-            ['movie-director', 'DIRECTOR', '🎬 '],
-            ['movie-actors', 'ACTORS', '⭐ ']
-        ];
-
-        for (var i = 0; i < fields.length; i++) {
-            var el = document.getElementById(fields[i][0]);
-            var val = window[fields[i][1]];
-
-            if (el && val) {
-                el.textContent = fields[i][2] + val;
-            } else if (el) {
-                el.style.display = 'none';
-            }
-        }
-
-        var desc = document.getElementById('movie-description');
-        var toggle = document.getElementById('description-toggle');
-
-        var description =
-            (typeof DESCRIPTION !== 'undefined') ? DESCRIPTION : '';
-
-        if (!description) {
-            document.getElementById('movie-info').style.display = 'none';
-            return;
-        }
-
-        desc.textContent = description;
-
-        if (description.length > 250) {
-            desc.classList.add('collapsed');
-            toggle.style.display = 'inline-block';
-
-            toggle.onclick = function () {
-                var collapsed = desc.classList.toggle('collapsed');
-
-                toggle.textContent = collapsed
-                    ? 'Xem thêm'
-                    : 'Thu gọn';
-            };
-        }
-    }
-
 })();
 //]]>
-</script>
-</xt:code>
+</script></xt:code>
     <div data-xtcontainer="container" class="xt_container">
     </div>
 </body>
